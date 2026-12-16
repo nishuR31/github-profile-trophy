@@ -49,3 +49,24 @@ jobs:
       # Step 7: Run tests
       - name: Test (Node)
         run: npm test
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Git Checkout
+        uses: actions/checkout@v4
+
+      - name: Build production image
+        run: docker build -t github-profile-trophy .
+
+      - name: Smoke-test the container
+        run: |
+          docker run -d --name trophy -p 8080:8080 github-profile-trophy
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if curl -fsS http://127.0.0.1:8080/healthz; then
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs trophy
+          exit 1

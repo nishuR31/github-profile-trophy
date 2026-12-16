@@ -366,18 +366,6 @@ Check the server is healthy:
 curl http://localhost:8080/healthz   # ok
 ```
 
-### Docker
-
-```bash
-docker build -t github-profile-trophy .
-docker run --rm -p 8080:8080 \
-  -e GITHUB_TOKEN1=ghp_your_token \
-  github-profile-trophy
-```
-
-The image runs as the non-root `node` user and exposes
-`http://localhost:8080/healthz` for container health checks.
-
 Run the test suite:
 
 ```bash
@@ -385,6 +373,55 @@ npm test           # Node's built-in test runner
 npm run test:bun   # Bun
 npm run test:deno  # Deno
 ```
+
+### Docker
+
+The image runs the production server as the non-root `node` user. The Docker
+daemon must be running first (`Cannot connect to the Docker daemon` means it is
+not).
+
+```bash
+# Build
+docker build -t github-profile-trophy .
+
+# Run; the token raises the GitHub API budget
+docker run --rm --name trophy -p 8080:8080 \
+  -e GITHUB_TOKEN1=ghp_your_token \
+  github-profile-trophy
+```
+
+Open <http://localhost:8080/> or check the container health:
+
+```bash
+curl http://localhost:8080/healthz          # ok
+docker inspect --format '{{.State.Health.Status}}' trophy
+```
+
+Useful options:
+
+```bash
+# different host port
+docker run --rm -p 3000:8080 -e GITHUB_TOKEN1=... github-profile-trophy
+
+# different container port (the health check follows PORT)
+docker run --rm -p 8080:9000 -e PORT=9000 -e GITHUB_TOKEN1=... github-profile-trophy
+
+# redis cache
+docker run --rm -p 8080:8080 \
+  -e GITHUB_TOKEN1=... \
+  -e ENABLE_REDIS=true \
+  -e REDIS_HOST=redis \
+  github-profile-trophy
+```
+
+Rebuild after changing source:
+
+```bash
+docker build --no-cache -t github-profile-trophy .
+```
+
+`docker-compose.yml` in this repository is the development setup (bind mount +
+`node --watch`); use `docker run` above for the production image.
 
 ## Generate an SVG file locally
 
