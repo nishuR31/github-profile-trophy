@@ -6,7 +6,7 @@ inputs:
     required: true
   output_path:
     description: "Output path to write the SVG"
-    required: true
+    required: false
     default: "trophy.svg"
   token:
     description: "PAT or token to use for GitHub API"
@@ -30,8 +30,12 @@ runs:
 
     - name: Generate trophy
       shell: bash
-      working-directory: ${{ github.action_path }}
       env:
         GITHUB_TOKEN1: ${{ inputs.token }}
       run: |
-        node render_svg.ts "${{ inputs.username }}" "${{ inputs.output_path }}" "${{ inputs.theme }}"
+        # Run from the caller's workspace so output_path lands in the repo,
+        # not inside the action's installation directory.
+        node "${{ github.action_path }}/render_svg.ts" \
+          "${{ inputs.username }}" \
+          "${{ inputs.output_path }}" \
+          "${{ inputs.theme }}"

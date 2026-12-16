@@ -93,6 +93,26 @@ below into your profile README and change `?username=` to your GitHub login.
   <img src="https://github-profile-trophy.vercel.app/?username=ryo-ma&column=8&rank=SSS,SS,S,AAA,AA,A,B,C" />
 </p>
 
+# How to use
+
+There are three ways to get the same Minecraft trophy SVG:
+
+| Route                    | Use it when                                      | Section                                                                  |
+| ------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------ |
+| Hosted URL               | You want an image in a README with no setup      | [Quick Start](#quick-start)                                              |
+| GitHub Action            | You want the SVG generated and committed by CI   | [Generate in GitHub Actions](#generate-an-svg-inside-github-ci-workflow) |
+| Local script / self-host | You want your own instance or offline generation | [Run locally](#run-locally)                                              |
+
+The hosted URL is the fastest option:
+
+```md
+[![trophy](https://github-profile-trophy.vercel.app/?username=YOUR_NAME)](https://github.com/ryo-ma/github-profile-trophy)
+```
+
+Open the site, type a username, then copy the Markdown or HTML snippet from the
+result panel. Every option is a query parameter; the page updates the preview
+without a reload.
+
 # About Rank
 
 Ranks are `SSS` `SS` `S` `AAA` `AA` `A` `B` `C` `UNKNOWN` `SECRET`.
@@ -329,9 +349,34 @@ npm install
 npm start          # http://localhost:8080
 ```
 
-Set `PORT` to change the port. Environment variables can also be provided
-through a `.env` file (see [env-example](env-example)); it is loaded
-automatically.
+Set `PORT` to change the port. Create `.env` from `env-example` and set a token:
+
+```bash
+cp env-example .env
+# edit .env: GITHUB_TOKEN1=ghp_your_token
+```
+
+`.env` is loaded automatically. `GITHUB_TOKEN1` (and optional `GITHUB_TOKEN2`)
+raise the GitHub API budget; `ENABLE_REDIS=true` switches the user cache from
+the in-process/disk path to Redis.
+
+Check the server is healthy:
+
+```bash
+curl http://localhost:8080/healthz   # ok
+```
+
+### Docker
+
+```bash
+docker build -t github-profile-trophy .
+docker run --rm -p 8080:8080 \
+  -e GITHUB_TOKEN1=ghp_your_token \
+  github-profile-trophy
+```
+
+The image runs as the non-root `node` user and exposes
+`http://localhost:8080/healthz` for container health checks.
 
 Run the test suite:
 
@@ -357,19 +402,81 @@ The same script runs under Bun (`bun ./render_svg.ts ...`) or Deno
 
 ## Generate an SVG inside GitHub CI (workflow)
 
-The bundled GitHub Action writes the SVG inside a workflow, so no online service
-is required. Re-run the workflow to refresh the file.
+The bundled composite action runs `render_svg.ts` in the workflow and writes the
+SVG into the caller's workspace. No hosted service is required.
 
-Usage:
+### Inputs
+
+| Input         | Required | Default      | Description                                                                      |
+| ------------- | -------- | ------------ | -------------------------------------------------------------------------------- |
+| `username`    | yes      | —            | GitHub login to render.                                                          |
+| `output_path` | no       | `trophy.svg` | Where to write the SVG, relative to the repo.                                    |
+| `token`       | yes      | —            | `${{ secrets.GITHUB_TOKEN }}` for public stats; a PAT for private contributions. |
+| `theme`       | no       | `minecraft`  | Only `minecraft` ships; other values fall back to it.                            |
+
+A ready-to-edit workflow template ships as
+[`.githubaction.example`](.githubaction.example). Copy it to
+`.github/workflows/trophy.yml` and replace the `YOUR_*` placeholders.
+
+### Commit the SVG back to the repo
+
+Use this when the README and the trophy live in the same repository (for
+example, a profile README). Replace the `uses:` line with your fork and branch
+if you do not use `nishur31/github-profile-trophy@master`.
 
 ```yaml
-- name: Generate trophy
-  uses: Erik-Donath/github-profile-trophy@feature/generate-svg
-  with:
-    username: your-username
-    output_path: trophy.svg
-    token: ${{ secrets.GITHUB_TOKEN }}
+name: Update trophies
+
+on:
+  schedule:
+    - cron: "0 0 * * *" # daily
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  trophy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate trophy
+        uses: nishur31/github-profile-trophy@master
+        with:
+          username: ${{ github.repository_owner }}
+          output_path: trophy.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Commit trophy
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add trophy.svg
+          git commit -m "chore: update trophy" || exit 0
+          git push
 ```
+
+Then reference the committed file in the README:
+
+```md
+![GitHub trophies](./trophy.svg)
+```
+
+### Upload the SVG as an artifact instead
+
+If you only want to inspect or download the card, skip the commit step and add:
+
+```yaml
+- uses: actions/upload-artifact@v4
+  with:
+    name: trophy
+    path: trophy.svg
+```
+
+The action runs as a composite action: it installs its own dependencies, then
+executes `render_svg.ts` with your workspace as the working directory, so
+`output_path` resolves against the checked-out repo.
 
 ## Self-hosting on Vercel
 

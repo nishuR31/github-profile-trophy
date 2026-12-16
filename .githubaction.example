@@ -1,0 +1,59 @@
+# GitHub Profile Trophy — workflow template
+#
+# Copy this file to .github/workflows/trophy.yml, then replace every
+# YOUR_* placeholder. It runs daily, regenerates trophy.svg in this repository,
+# and commits the result back so a profile README can embed it.
+#
+# If you do not host your own fork of the action, replace:
+#   YOUR_OWNER/github-profile-trophy@YOUR_BRANCH
+# with the fork and branch you deployed.
+
+name: Update GitHub trophies
+
+on:
+  schedule:
+    # 04:17 UTC daily — change the time if you want a different refresh window.
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  # Required only for the commit-back step below.
+  contents: write
+
+jobs:
+  trophy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v4
+
+      - name: Generate trophy.svg
+        uses: YOUR_OWNER/github-profile-trophy@YOUR_BRANCH
+        with:
+          # Use YOUR_GITHUB_USERNAME, or ${{ github.repository_owner }} when
+          # this repository is the profile README repository.
+          username: YOUR_GITHUB_USERNAME
+          output_path: trophy.svg
+          # GITHUB_TOKEN is enough for public stats. Use a PAT only when you
+          # need private contributions counted.
+          token: ${{ secrets.GITHUB_TOKEN }}
+          theme: minecraft
+
+      - name: Commit the updated trophy
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add trophy.svg
+          # Do not fail the workflow when the card did not change.
+          git commit -m "chore: update GitHub trophy" || exit 0
+          git push
+
+      # Optional: keep the SVG as a downloadable workflow artifact instead of
+      # (or in addition to) committing it. Remove the commit step above if you
+      # only want the artifact.
+      #
+      # - name: Upload trophy artifact
+      #   uses: actions/upload-artifact@v4
+      #   with:
+      #     name: trophy
+      #     path: trophy.svg
