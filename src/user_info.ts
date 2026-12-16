@@ -1,8 +1,8 @@
 type Language = { name: string };
 type Repository = {
-  languages: { nodes: Language[] };
-  stargazerCount: number;
-  createdAt: string;
+  languages: { nodes: Language[] } | null;
+  stargazerCount: number | null;
+  createdAt: string | null;
 };
 export type GitHubUserRepository = {
   repositories: {
@@ -75,47 +75,52 @@ export class UserInfo {
     const totalCommits =
       userActivity.contributionsCollection.restrictedContributionsCount +
       userActivity.contributionsCollection.totalCommitContributions;
+    // GitHub can return null for fields it could not resolve; default them to
+    // zero rather than letting null coerce to NaN (and then "NaNpt").
     const totalStargazers = userRepository.repositories.nodes.reduce(
       (prev: number, node: Repository) => {
-        return prev + node.stargazerCount;
+        return prev + (node.stargazerCount ?? 0);
       },
       0,
     );
 
     const languages = new Set<string>();
     userRepository.repositories.nodes.forEach((node: Repository) => {
-      if (node.languages.nodes != undefined) {
-        node.languages.nodes.forEach((node: Language) => {
-          if (node != undefined) {
-            languages.add(node.name);
+      // `languages` is null for repositories GitHub cannot introspect.
+      if (node.languages?.nodes != undefined) {
+        node.languages.nodes.forEach((language: Language) => {
+          if (language?.name != undefined) {
+            languages.add(language.name);
           }
         });
       }
     });
 
-    // Find the earliest repository creation date
-    let earliestRepoDate = userActivity.createdAt; // start with the oldest possible
+    // Find the earliest valid repository creation date, falling back to the
+    // account creation date. Invalid dates must be skipped: they used to make
+    // the duration NaN.
+    const parsedAccount = new Date(userActivity.createdAt).getTime();
+    let earliestRepoTime = Number.isNaN(parsedAccount)
+      ? Date.now()
+      : parsedAccount;
+    for (const node of userRepository.repositories.nodes) {
+      if (!node.createdAt) continue;
+      const time = new Date(node.createdAt).getTime();
+      if (!Number.isNaN(time) && time < earliestRepoTime) {
+        earliestRepoTime = time;
+      }
+    }
+    const earliestRepoDate = new Date(earliestRepoTime);
 
-    earliestRepoDate = userRepository.repositories.nodes.reduce(
-      (earliest, node) => {
-        return new Date(node.createdAt).getTime() < new Date(earliest).getTime()
-          ? node.createdAt
-          : earliest;
-      },
-      earliestRepoDate,
-    );
-
-    const durationTime = new Date().getTime() -
-      new Date(earliestRepoDate).getTime();
+    const durationTime = Math.max(0, Date.now() - earliestRepoTime);
     const durationYear = new Date(durationTime).getUTCFullYear() - 1970;
     const durationDays = Math.floor(
       durationTime / (1000 * 60 * 60 * 24) / 100,
     );
-    const ancientAccount = new Date(earliestRepoDate).getFullYear() <= 2010
-      ? 1
-      : 0;
-    const joined2020 = new Date(earliestRepoDate).getFullYear() == 2020 ? 1 : 0;
-    const ogAccount = new Date(earliestRepoDate).getFullYear() <= 2008 ? 1 : 0;
+    const earliestYear = earliestRepoDate.getUTCFullYear();
+    const ancientAccount = earliestYear <= 2010 ? 1 : 0;
+    const joined2020 = earliestYear === 2020 ? 1 : 0;
+    const ogAccount = earliestYear <= 2008 ? 1 : 0;
 
     this.totalCommits = totalCommits;
     this.totalFollowers = userActivity.followers.totalCount;

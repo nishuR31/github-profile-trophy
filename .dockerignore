@@ -1,0 +1,11 @@
+node_modules
+.git
+.github
+.env
+deno.lock
+*.sh
+**/.DS_Store
+agent-skills
+Minecraft-Items-React/
+.vscode
+.idea

@@ -1,19 +1,24 @@
-import "https://deno.land/x/dotenv@v0.5.0/load.ts";
+import "./src/runtime/load_env.ts";
 
-const username = Deno.args[0];
-const outputPath = Deno.args[1] ?? "./assets/trophy.svg";
-const themeName = Deno.args[2] ?? "default";
-
-if (!username) {
-  console.error(
-    "Usage: deno run --allow-net --allow-env --allow-read --allow-write ./render_svg.ts USERNAME [OUTPUT_PATH] [THEME]",
-  );
-  Deno.exit(1);
-}
+import process from "node:process";
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
 
 import { GithubApiService } from "./src/Services/GithubApiService.ts";
 import { Card } from "./src/card.ts";
-import { COLORS } from "./src/theme.ts";
+import { COLORS, type Theme } from "./src/theme.ts";
+import type { UserInfo } from "./src/user_info.ts";
+import { ServiceError } from "./src/Types/index.ts";
+
+const [username, outputPath = "./assets/trophy.svg", themeName = "minecraft"] =
+  process.argv.slice(2);
+
+if (!username) {
+  console.error(
+    "Usage: node render_svg.ts USERNAME [OUTPUT_PATH] [THEME]",
+  );
+  process.exit(1);
+}
 
 async function main() {
   console.log("Starting trophy render...");
@@ -25,16 +30,14 @@ async function main() {
 
   const userInfoOrError = await svc.requestUserInfo(username);
 
-  if (
-    !(userInfoOrError && (userInfoOrError as any).totalCommits !== undefined)
-  ) {
+  if (userInfoOrError instanceof ServiceError) {
     console.error(
-      "Failed to fetch user info. Check token, username and rate limits.",
+      `Failed to fetch user info. Check token, username and rate limits. (${userInfoOrError.message})`,
     );
-    Deno.exit(2);
+    process.exit(2);
   }
 
-  const userInfo = userInfoOrError as any;
+  const userInfo: UserInfo = userInfoOrError;
 
   const panelSize = 115;
   const maxRow = 10;
@@ -55,18 +58,18 @@ async function main() {
     noBackground,
     noFrame,
   );
-  const theme = (COLORS as any)[themeName] ?? (COLORS as any).default;
+  const theme: Theme = COLORS[themeName] ?? COLORS.minecraft;
   const svg = card.render(userInfo, theme);
 
   try {
-    const dir = outputPath.replace(/\/[^/]+$/, "");
-    if (dir) await Deno.mkdir(dir, { recursive: true });
+    const dir = dirname(outputPath);
+    if (dir) await mkdir(dir, { recursive: true });
   } catch {
     console.error("Failed to create directory. No permission?");
-    Deno.exit(3);
+    process.exit(3);
   }
 
-  await Deno.writeTextFile(outputPath, svg);
+  await writeFile(outputPath, svg);
   console.log(`Wrote ${outputPath}`);
 }
 

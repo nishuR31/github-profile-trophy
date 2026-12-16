@@ -1,13 +1,26 @@
-import { getNextRankBar, getTrophyIcon } from "./icons.ts";
+import {
+  categoryOf,
+  itemNameFor,
+  renderBlockBar,
+  renderBlockPanel,
+  renderFrame,
+  renderItemIcon,
+  tierForRank,
+  tierIndexFor,
+} from "./blocks.ts";
 import { abridgeScore, CONSTANTS, RANK, RANK_ORDER } from "./utils.ts";
-import { Theme } from "./theme.ts";
+import type { Theme } from "./theme.ts";
 
 class RankCondition {
-  constructor(
-    readonly rank: RANK,
-    readonly message: string,
-    readonly requiredScore: number,
-  ) {}
+  readonly rank: RANK;
+  readonly message: string;
+  readonly requiredScore: number;
+
+  constructor(rank: RANK, message: string, requiredScore: number) {
+    this.rank = rank;
+    this.message = message;
+    this.requiredScore = requiredScore;
+  }
 }
 
 export class Trophy {
@@ -18,11 +31,19 @@ export class Trophy {
   title = "";
   filterTitles: Array<string> = [];
   hidden = false;
-  constructor(
-    private score: number,
-    private rankConditions: Array<RankCondition>,
-  ) {
-    this.bottomMessage = abridgeScore(score);
+  private score: number;
+  private rankConditions: Array<RankCondition>;
+
+  constructor(score: number, rankConditions: Array<RankCondition>) {
+    this.score = score;
+    this.rankConditions = rankConditions;
+    // A non-finite score (e.g. from a bad upstream value) would compare as
+    // neither >= nor < every threshold, producing a "NaNpt" badge. Treat it as
+    // zero so the trophy still renders sensibly at the UNKNOWN rank.
+    if (!Number.isFinite(score)) {
+      this.score = 0;
+    }
+    this.bottomMessage = abridgeScore(this.score);
     this.setRank();
   }
   setRank() {
@@ -52,12 +73,67 @@ export class Trophy {
     const nextRankCondition = this.rankConditions.find((r) =>
       r.rank == nextRank
     );
-    const distance = nextRankCondition!.requiredScore -
-      this.rankCondition!.requiredScore;
-    const progress = this.score - this.rankCondition!.requiredScore;
-    const result = progress / distance;
-    return result;
+    if (nextRankCondition == null || this.rankCondition == null) {
+      return 0;
+    }
+    const distance = nextRankCondition.requiredScore -
+      this.rankCondition.requiredScore;
+    // Guard against equal thresholds, which would otherwise divide by zero.
+    if (distance <= 0) {
+      return 1;
+    }
+    const progress = this.score - this.rankCondition.requiredScore;
+    return Math.max(0, Math.min(1, progress / distance));
   }
+
+  /**
+   * Escapes text for safe inclusion in SVG text nodes. Titles and rank
+   * messages are static today, but scores flow from the API and a defensive
+   * escape keeps a bad value from breaking the whole document.
+   */
+  private static escape(value: string): string {
+    return value
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
+  }
+
+  /**
+   * Rough advance-width estimate for the panel font. Good enough to decide
+   * when a label needs truncating, and stable across renderers unlike
+   * getComputedTextLength (SVG served as an <img> can't run script).
+   */
+  private static estimateWidth(text: string, fontSize: number): number {
+    let em = 0;
+    for (const char of text) {
+      if ("iljI.,'!| ".includes(char)) em += 0.3;
+      else if ("mwMW".includes(char)) em += 0.86;
+      else if ("frt".includes(char)) em += 0.42;
+      else if (char !== char.toLowerCase()) em += 0.66;
+      else em += 0.54;
+    }
+    return em * fontSize;
+  }
+
+  private static fitText(
+    text: string,
+    fontSize: number,
+    maxWidth: number,
+  ): string {
+    if (Trophy.estimateWidth(text, fontSize) <= maxWidth) {
+      return Trophy.escape(text);
+    }
+    let truncated = text;
+    while (
+      truncated.length > 1 &&
+      Trophy.estimateWidth(`${truncated}…`, fontSize) > maxWidth
+    ) {
+      truncated = truncated.slice(0, -1);
+    }
+    return Trophy.escape(`${truncated}…`);
+  }
+
   render(
     theme: Theme,
     x = 0,
@@ -66,13 +142,64 @@ export class Trophy {
     noBackground = CONSTANTS.DEFAULT_NO_BACKGROUND,
     noFrame = CONSTANTS.DEFAULT_NO_FRAME,
   ): string {
-    const { BACKGROUND: PRIMARY, TITLE: SECONDARY, TEXT, NEXT_RANK_BAR } =
-      theme;
-    const nextRankBar = getNextRankBar(
-      this.title,
-      this.calculateNextRankPercentage(),
-      NEXT_RANK_BAR,
+    // Rank ids only need to be unique within this SVG, and the position makes
+    // them unique unless the same trophy lands twice on one slot.
+    const gradientId = `rank-${this.rank}-${x}-${y}`.replaceAll(
+      /[^a-zA-Z0-9_-]/g,
+      "",
     );
+    const barId = `${this.title}-${x}-${y}`.replaceAll(
+      /[^a-zA-Z0-9_-]/g,
+      "",
+    );
+    const description = Trophy.escape(
+      `${this.title}: ${this.topMessage}, rank ${this.rank}, ${this.bottomMessage}`,
+    );
+    return this.renderPixel(theme, x, y, panelSize, noBackground, noFrame, {
+      gradientId,
+      barId,
+      description,
+    });
+  }
+
+  /**
+   * Minecraft-style panel: ore-tiered trophy, pixel text and an xp-style bar,
+   * drawn from a small number of crisp rectangles.
+   */
+  private renderPixel(
+    theme: Theme,
+    x: number,
+    y: number,
+    panelSize: number,
+    noBackground: boolean,
+    noFrame: boolean,
+    text: {
+      gradientId: string;
+      barId: string;
+      description: string;
+    },
+  ): string {
+    const { TEXT } = theme;
+    const s = panelSize / CONSTANTS.DEFAULT_PANEL_SIZE;
+    const centerX = panelSize / 2;
+    const tier = tierForRank(this.rank);
+    const category = categoryOf(this.title);
+
+    // Text uses a real font so titles and rank names stay legible at any panel
+    // size; a hand-drawn pixel font was too wide and had to be truncated into
+    // unreadable stubs. Blockiness comes from the panel, item and bar.
+    const mono = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
+    const maxTextWidth = panelSize - 16 * s;
+    const titleSize = 10 * s;
+    const messageSize = 8 * s;
+    const scoreSize = 11.5 * s;
+
+    const title = Trophy.fitText(this.title, titleSize, maxTextWidth);
+    const message = Trophy.fitText(this.topMessage, messageSize, maxTextWidth);
+    const score = Trophy.escape(this.bottomMessage);
+    const tierIndex = tierIndexFor(this.rank);
+    const item = itemNameFor(category, tierIndex);
+
     return `
         <svg
           x="${x}"
@@ -80,25 +207,61 @@ export class Trophy {
           width="${panelSize}"
           height="${panelSize}"
           viewBox="0 0 ${panelSize} ${panelSize}"
+          role="img"
+          aria-label="${
+      Trophy.escape(`${this.title}, rank ${this.rank}, ${item}`)
+    }"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
-          <rect
-            x="0.5"
-            y="0.5"
-            rx="4.5"
-            width="${panelSize - 1}"
-            height="${panelSize - 1}"
-            stroke="#e1e4e8"
-            fill="${PRIMARY}"
-            stroke-opacity="${noFrame ? "0" : "1"}"
-            fill-opacity="${noBackground ? "0" : "1"}"
-          />
-          ${getTrophyIcon(theme, this.rank)}
-          <text x="50%" y="18" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif,Apple Color Emoji,Segoe UI Emoji" font-weight="bold" font-size="13" fill="${SECONDARY}">${this.title}</text>
-          <text x="50%" y="85" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif,Apple Color Emoji,Segoe UI Emoji" font-weight="bold" font-size="10.5" fill="${TEXT}">${this.topMessage}</text>
-          <text x="50%" y="97" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif,Apple Color Emoji,Segoe UI Emoji" font-weight="bold" font-size="10" fill="${TEXT}">${this.bottomMessage}</text>
-          ${nextRankBar}
+          <title>${text.description} (${item})</title>
+          ${
+      renderBlockPanel(
+        panelSize,
+        { noBackground, tier },
+        text.gradientId,
+      )
+    }
+          ${renderFrame(tier, panelSize, noFrame, text.gradientId)}
+          <text
+            x="${centerX}"
+            y="${22 * s}"
+            text-anchor="middle"
+            font-family="${mono}"
+            font-weight="700"
+            font-size="${titleSize}"
+            letter-spacing="0.3"
+            fill="${tier.title}"
+          >${title}</text>
+          ${renderItemIcon(category, tierIndex, centerX, 50 * s, 48 * s)}
+          <text
+            x="${centerX}"
+            y="${80 * s}"
+            text-anchor="middle"
+            font-family="${mono}"
+            font-size="${messageSize}"
+            fill="${TEXT}"
+          >${message}</text>
+          <text
+            x="${centerX}"
+            y="${91 * s}"
+            text-anchor="middle"
+            font-family="${mono}"
+            font-weight="700"
+            font-size="${scoreSize}"
+            fill="${tier.bar}"
+          >${score}</text>
+          ${
+      renderBlockBar(
+        text.barId,
+        this.calculateNextRankPercentage(),
+        tier.bar,
+        10 * s,
+        panelSize - 15 * s,
+        panelSize - 20 * s,
+        4 * s,
+      )
+    }
         </svg>
         `;
   }

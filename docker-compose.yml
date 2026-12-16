@@ -5,12 +5,13 @@ services:
     image: redis:latest
     ports:
       - "6379:6379"
-  deno-app:
+  node-app:
     build: .
     volumes:
       - .:/app
+      - /app/node_modules
     ports:
       - "80:8080"
     environment:
-      - DENO_ENV=development
-    command: ["deno", "run", "--watch", "-A", "main.ts"]
+      - ENV_TYPE=development
+    command: ["node", "--watch", "main.ts"]

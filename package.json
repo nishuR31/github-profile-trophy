@@ -1,0 +1,21 @@
+{
+  "name": "github-profile-trophy",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Add dynamically generated GitHub Stat Trophies on your readme",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node main.ts",
+    "start:bun": "bun main.ts",
+    "render": "node render_svg.ts",
+    "test": "ENV_TYPE=test node --test",
+    "test:bun": "ENV_TYPE=test bun test",
+    "test:deno": "ENV_TYPE=test deno test --allow-env --allow-read --allow-write --allow-net"
+  },
+  "dependencies": {
+    "redis": "^4.7.0"
+  }
+}

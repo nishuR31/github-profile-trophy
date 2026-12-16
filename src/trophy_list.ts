@@ -14,9 +14,9 @@ import {
   TotalRepositoryTrophy,
   TotalReviewsTrophy,
   TotalStarTrophy,
-  Trophy,
+  type Trophy,
 } from "./trophy.ts";
-import { UserInfo } from "./user_info.ts";
+import type { UserInfo } from "./user_info.ts";
 import { RANK, RANK_ORDER } from "./utils.ts";
 
 export class TrophyList {
@@ -66,24 +66,36 @@ export class TrophyList {
     });
   }
   filterByRanks(ranks: Array<string>) {
-    if (ranks.filter((rank) => rank.includes("-")).length !== 0) {
+    // Includes and excludes are independent: `rank=S,-C` means "only S, and
+    // never C". The old code took a single branch, so a mixed list ignored the
+    // positive entries.
+    const includes = ranks.filter((rank) => !rank.startsWith("-"));
+    const excludes = ranks
+      .filter((rank) => rank.startsWith("-"))
+      .map((rank) => rank.substring(1));
+
+    if (includes.length > 0) {
       this.trophies = this.trophies.filter((trophy) =>
-        !ranks.map((rank) => rank.substring(1)).includes(trophy.rank)
+        includes.includes(trophy.rank)
       );
-      return;
     }
-    this.trophies = this.trophies.filter((trophy) =>
-      ranks.includes(trophy.rank)
-    );
+    if (excludes.length > 0) {
+      this.trophies = this.trophies.filter((trophy) =>
+        !excludes.includes(trophy.rank)
+      );
+    }
   }
   filterByExclusionTitles(titles: Array<string>) {
     const excludeTitles = titles.filter((title) => title.startsWith("-")).map(
       (title) => title.substring(1),
     );
     if (excludeTitles.length > 0) {
-      this.trophies = this.trophies.filter((trophy) =>
-        !excludeTitles.includes(trophy.title)
-      );
+      // Match aliases as well as the display title so `title=-PR` works like
+      // `title=PR` does; previously exclusion only checked `trophy.title`.
+      this.trophies = this.trophies.filter((trophy) => {
+        const names = [trophy.title, ...trophy.filterTitles];
+        return !names.some((name) => excludeTitles.includes(name));
+      });
     }
   }
   sortByRank() {

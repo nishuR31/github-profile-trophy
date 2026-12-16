@@ -1,14 +1,16 @@
+import "../src/runtime/load_env.ts";
+
 import { Card } from "../src/card.ts";
 import { CONSTANTS, parseParams } from "../src/utils.ts";
-import { COLORS, Theme } from "../src/theme.ts";
-import { Error400 } from "../src/error_page.ts";
-import "@std/dotenv/load";
+import { COLORS, type Theme } from "../src/theme.ts";
 import { staticRenderRegeneration } from "../src/StaticRenderRegeneration/index.ts";
 import { GithubRepositoryService } from "../src/Repository/GithubRepository.ts";
 import { GithubApiService } from "../src/Services/GithubApiService.ts";
 import { ServiceError } from "../src/Types/index.ts";
-import { ErrorPage } from "../src/pages/Error.ts";
+import { renderHomePage } from "../src/pages/Home.ts";
+import { renderServiceErrorPage } from "../src/pages/ErrorContent.ts";
 import { cacheProvider } from "../src/config/cache.ts";
+import type { UserInfo } from "../src/user_info.ts";
 
 const serviceProvider = new GithubApiService();
 const client = new GithubRepositoryService(serviceProvider).repository;
@@ -25,8 +27,34 @@ const defaultHeaders = new Headers(
   {
     "Content-Type": "image/svg+xml",
     "Cache-Control": cacheControlHeader,
+    "X-Content-Type-Options": "nosniff",
   },
 );
+
+// HTML pages carry their own cache policy. A rate limit or bad token should be
+// visible immediately, while the home page can sit in a browser cache briefly.
+const htmlCacheHeader = "public, max-age=300";
+const errorCacheHeader = "no-store";
+
+function getRequestUrl(req: Request): URL {
+  try {
+    return new URL(req.url);
+  } catch {
+    return new URL("http://localhost/");
+  }
+}
+
+function htmlResponse(body: string, status: number): Response {
+  return new Response(body, {
+    status,
+    headers: new Headers({
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": status >= 400 ? errorCacheHeader : htmlCacheHeader,
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+    }),
+  });
+}
 
 export default (request: Request) =>
   staticRenderRegeneration(request, {
@@ -37,71 +65,34 @@ export default (request: Request) =>
   });
 
 async function app(req: Request): Promise<Response> {
+  const url = getRequestUrl(req);
+  if (url.pathname === "/healthz" || url.pathname.endsWith("/healthz")) {
+    return new Response("ok", {
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+
   const params = parseParams(req);
-  const username = params.get("username");
+  const rawUsername = params.get("username");
+  // GitHub logins are short; cap before the value reaches the API or cache key.
+  const username = rawUsername === null ? null : rawUsername.slice(0, 64);
   const row = params.getNumberValue("row", CONSTANTS.DEFAULT_MAX_ROW);
   const column = params.getNumberValue("column", CONSTANTS.DEFAULT_MAX_COLUMN);
-  const themeParam: string = params.getStringValue("theme", "default");
+  const themeParam: string = params.getStringValue(
+    "theme",
+    CONSTANTS.DEFAULT_THEME,
+  );
   if (username === null) {
-    const [base] = req.url.split("?");
-    const error = new Error400(
-      `<section>
-      <div>
-        <h2>"username" is a required query parameter</h2>
-        <p>The URL should look like
-        <div>
-          <p id="base-show">${base}?username=USERNAME</p>
-          <button>Copy Base Url</button>
-          <span id="temporary-span"></span>
-        </div>where
-        <code>USERNAME</code> is <em>your GitHub username.</em>
-      </div>
-      <div>
-        <h2>You can use this form: </h2>
-        <p>Enter your username and click "Get Trophies"</p>
-        <form action="${base}" method="get">
-          <label for="username">GitHub Username</label>
-          <input type="text" name="username" id="username" placeholder="Ex. gabriel-logan" required>
-          <label for="theme">Theme (Optional)</label>
-          <input type="text" name="theme" id="theme" placeholder="Ex. onedark" value="light">
-          <text>
-            See all the available themes
-            <a href="https://github.com/ryo-ma/github-profile-trophy?tab=readme-ov-file#apply-theme" target="_blank">here</a>
-          </text>
-          <br>
-          <button type="submit">Get Trophies</button>
-        </form>
-      </div>
-      <script>
-        const button = document.querySelector("button");
-        const input = document.querySelector("input");
-        const temporarySpan = document.querySelector("#temporary-span");
+    // No username: show the generator, not an error. The base URL is built from
+    // the request so a self-hosted deployment previews its own images.
+    return htmlResponse(renderHomePage(url.origin, url.searchParams), 200);
+  }
 
-        button.addEventListener("click", () => {
-          navigator.clipboard.writeText(document.querySelector("#base-show").textContent);
-          temporarySpan.textContent = "Copied!";
-          setTimeout(() => {
-            temporarySpan.textContent = "";
-          }, 1500);
-        });
-      </script>
-    </section>`,
-    );
-    return new Response(
-      error.render(),
-      {
-        status: error.status,
-        headers: new Headers({
-          "Content-Type": "text/html",
-          "Cache-Control": cacheControlHeader,
-        }),
-      },
-    );
-  }
-  let theme: Theme = COLORS.default;
-  if (Object.keys(COLORS).includes(themeParam)) {
-    theme = COLORS[themeParam];
-  }
+  // Only one theme ships; unknown values (old links included) use it.
+  const theme: Theme = COLORS[themeParam] ?? COLORS.minecraft;
   const marginWidth = params.getNumberValue(
     "margin-w",
     CONSTANTS.DEFAULT_MARGIN_W,
@@ -118,30 +109,36 @@ async function app(req: Request): Promise<Response> {
     "no-frame",
     CONSTANTS.DEFAULT_NO_FRAME,
   );
-  const titles: Array<string> = params.getAll("title").flatMap((r) =>
-    r.split(",")
-  ).map((r) => r.trim());
-  const ranks: Array<string> = params.getAll("rank").flatMap((r) =>
-    r.split(",")
-  ).map((r) => r.trim());
+  // Bound user lists: the filter only needs the trophy names and ranks, and a
+  // megabyte of query string should not become a megabyte of work.
+  const listFrom = (key: string): Array<string> =>
+    params.getAll(key)
+      .flatMap((value) => value.split(","))
+      .map((value) => value.trim().slice(0, 64))
+      .filter(Boolean)
+      .slice(0, 50);
+  const titles = listFrom("title");
+  const ranks = listFrom("rank");
 
   const userKeyCache = ["v1", username].join("-");
   const userInfoCached = await cacheProvider.get(userKeyCache) || "{}";
-  let userInfo = JSON.parse(userInfoCached);
-  const hasCache = !!Object.keys(userInfo).length;
+  let userInfo: UserInfo | null = null;
+  try {
+    const parsed: unknown = JSON.parse(userInfoCached);
+    if (parsed && typeof parsed === "object" && Object.keys(parsed).length) {
+      userInfo = parsed as UserInfo;
+    }
+  } catch {
+    // A corrupt cache entry must not turn one request into a 500.
+    userInfo = null;
+  }
 
-  if (!hasCache) {
+  if (userInfo === null) {
     const userResponseInfo = await client.requestUserInfo(username);
     if (userResponseInfo instanceof ServiceError) {
-      return new Response(
-        ErrorPage({ error: userResponseInfo }).render(),
-        {
-          status: userResponseInfo.code,
-          headers: new Headers({
-            "Content-Type": "text/html",
-            "Cache-Control": cacheControlHeader,
-          }),
-        },
+      return htmlResponse(
+        renderServiceErrorPage(userResponseInfo),
+        userResponseInfo.code,
       );
     }
     userInfo = userResponseInfo;

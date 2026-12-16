@@ -1,6 +1,16 @@
-import { GithubApiService } from "../GithubApiService.ts";
-import { assertEquals, returnsNext, soxa, stub } from "../../../deps.ts";
-import { GitHubUserRepository } from "../../user_info.ts";
+// Configure two tokens before the service module reads them, so the retry
+// sequence below (two attempts per query) matches production with two tokens.
+process.env.GITHUB_TOKEN1 = "test-token-1";
+process.env.GITHUB_TOKEN2 = "test-token-2";
+const { GithubApiService, TOKENS } = await import("../GithubApiService.ts");
+import {
+  assertEquals,
+  returnsNext,
+  soxa,
+  stub,
+  test,
+} from "../../../test_deps.ts";
+import type { GitHubUserRepository } from "../../user_info.ts";
 
 const rateLimitMock = await import("../__mocks__/rateLimitMock.json", {
   with: { type: "json" },
@@ -60,7 +70,11 @@ stub(
   ]),
 );
 
-Deno.test("Should get data in first try", async () => {
+test("Configured tokens are collected and used for retries", () => {
+  assertEquals(TOKENS, ["test-token-1", "test-token-2"]);
+});
+
+test("Should get data in first try", async () => {
   const provider = new GithubApiService();
 
   const data = await provider.requestUserRepository(
@@ -70,7 +84,7 @@ Deno.test("Should get data in first try", async () => {
   assertEquals(data.repositories.totalCount, 128);
 });
 
-//Deno.test("Should get data in second Retry", async () => {
+//test("Should get data in second Retry", async () => {
 //  const provider = new GithubApiService();
 //
 //  const data = await provider.requestUserRepository(
@@ -80,7 +94,7 @@ Deno.test("Should get data in first try", async () => {
 //  assertEquals(data.repositories.totalCount, 128);
 //});
 
-Deno.test("Should throw NOT FOUND", async () => {
+test("Should throw NOT FOUND", async () => {
   const provider = new GithubApiService();
   let error: unknown = null;
 
@@ -93,7 +107,7 @@ Deno.test("Should throw NOT FOUND", async () => {
   assertEquals((error as ServiceError).code, 404);
   assertEquals(error instanceof ServiceError, true);
 });
-Deno.test("Should throw NOT FOUND even if request the user only", async () => {
+test("Should throw NOT FOUND even if request the user only", async () => {
   const provider = new GithubApiService();
   let error: unknown = null;
 
@@ -110,7 +124,7 @@ Deno.test("Should throw NOT FOUND even if request the user only", async () => {
 // The assertRejects() assertion is a little more complicated
 // mainly because it deals with Promises.
 // https://docs.deno.com/runtime/manual/basics/testing/assertions#throws
-Deno.test("Should throw RATE LIMIT", async () => {
+test("Should throw RATE LIMIT", async () => {
   const provider = new GithubApiService();
   let error: unknown = null;
 
@@ -124,7 +138,7 @@ Deno.test("Should throw RATE LIMIT", async () => {
   assertEquals(error instanceof ServiceError, true);
 });
 
-Deno.test("Should throw RATE LIMIT Exceed", async () => {
+test("Should throw RATE LIMIT Exceed", async () => {
   const provider = new GithubApiService();
   let error: unknown = null;
 

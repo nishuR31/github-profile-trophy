@@ -1,8 +1,14 @@
-import { assertEquals, assertRejects, soxa, stub } from "../../../deps.ts";
+import {
+  assertEquals,
+  assertRejects,
+  soxa,
+  stub,
+  test,
+} from "../../../test_deps.ts";
 import { EServiceKindError, ServiceError } from "../../Types/index.ts";
 import { requestGithubData } from "../request.ts";
 
-Deno.test("requestGithubData rejects partial GraphQL responses", async () => {
+test("requestGithubData rejects partial GraphQL responses", async () => {
   const post = stub(soxa, "post", () => {
     return Promise.resolve({
       data: {

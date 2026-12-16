@@ -77,12 +77,13 @@ These are endpoints provided by volunteers. Please use these in moderation.
   [DevomB](https://github.com/DevomB/Github-Trophies)
 - [https://github-profile-trophy-unserori.vercel.app/](https://github-profile-trophy-unserori.vercel.app/)
   by [unSerori](https://github.com/unSerori)
-- [https://github-trophy-jagratadeb.vercel.app](https://github-trophy-jagratadeb.vercel.app) by [Jagrata Deb](https://github.com/jagratadeb)
+- [https://github-trophy-jagratadeb.vercel.app](https://github-trophy-jagratadeb.vercel.app)
+  by [Jagrata Deb](https://github.com/jagratadeb)
 
 # Quick Start
 
-Add the following code to your readme. When pasting the code into your profile's
-readme, change the `?username=` value to your GitHub's username.
+Open the site for a live preview and copy-ready snippets, or paste the snippet
+below into your profile README and change `?username=` to your GitHub login.
 
 ```
 [![trophy](https://github-profile-trophy.vercel.app/?username=ryo-ma)](https://github.com/ryo-ma/github-profile-trophy)
@@ -91,20 +92,6 @@ readme, change the `?username=` value to your GitHub's username.
 <p align="center">
   <img src="https://github-profile-trophy.vercel.app/?username=ryo-ma&column=8&rank=SSS,SS,S,AAA,AA,A,B,C" />
 </p>
-
-## Use theme
-
-Add optional parameter of the theme.
-
-```
-[![trophy](https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=onedark)](https://github.com/ryo-ma/github-profile-trophy)
-```
-
-<p align="center">
-  <img width="660" src="https://user-images.githubusercontent.com/6661165/92327052-d99b9e00-f091-11ea-9a24-c7ec86982370.png">
-</p>
-
-**[More detail](#apply-theme)**
 
 # About Rank
 
@@ -133,15 +120,13 @@ conditions, I will consider adding a trophy. I am waiting for contributions.
 
 # About Display details
 
-<p align="center">
-  <img width="220" src="https://user-images.githubusercontent.com/6661165/91642962-6333e600-ea6a-11ea-83af-e371e996bfa6.png" />
-</p>
+Each 110px trophy slot is a Minecraft advancement panel:
 
-1. Title name of aggregation target.
-2. Current rank.
-3. Title according to rank.
-4. Target aggregation result.
-5. Rank progress bar.
+1. Trophy title.
+2. Tier item sprite (C through SSS).
+3. Rank message.
+4. Score in points.
+5. Segmented XP bar toward the next rank.
 
 # Optional Request Parameters
 
@@ -149,7 +134,6 @@ conditions, I will consider adding a trophy. I am waiting for contributions.
 - [rank](#filter-by-ranks)
 - [column](#specify-the-maximum-row--column-size)
 - [row](#specify-the-maximum-row--column-size)
-- [theme](#apply-theme)
 - [margin-w](#margin-width)
 - [margin-h](#margin-height)
 - [no-bg](#transparent-background)
@@ -221,7 +205,7 @@ You can specify the maximum row and column size.\
 Trophy will be hidden if it exceeds the range of both row and column.
 
 `Available value: number type`\
-`Default: column=6 row=3`
+`Default: column=8 row=3`
 
 Restrict only row
 
@@ -254,276 +238,20 @@ https://github-profile-trophy.vercel.app/?username=ryo-ma&column=-1
 You can set `column` to `-1` to adapt the width to the number of trophies, the
 parameter `row` will be ignored.
 
-## Apply theme
+## Theme
 
-Available themes.
+Only one theme ships: `minecraft`. It renders each trophy as a Minecraft
+advancement slot, with an item sprite, tier-coloured frame, header and XP bar.
 
-| theme                       |
-| --------------------------- |
-| [flat](#flat)               |
-| [onedark](#onedark)         |
-| [gruvbox](#gruvbox)         |
-| [dracula](#dracula)         |
-| [monokai](#monokai)         |
-| [chalk](#chalk)             |
-| [nord](#nord)               |
-| [alduin](#alduin)           |
-| [darkhub](#darkhub)         |
-| [juicyfresh](#juicyfresh)   |
-| [buddhism](#buddhism)       |
-| [oldie](#oldie)             |
-| [radical](#radical)         |
-| [onestar](#onestar)         |
-| [discord](#discord)         |
-| [algolia](#algolia)         |
-| [gitdimmed](#gitdimmed)     |
-| [tokyonight](#tokyonight)   |
-| [matrix](#matrix)           |
-| [apprentice](#apprentice)   |
-| [dark_dimmed](#dark_dimmed) |
-| [dark_lover](#dark_lover)   |
-| [kimbie_dark](#kimbie_dark) |
-| [aura](#aura)               |
-
-### flat
+The `theme` parameter is still accepted for link compatibility, but
+`theme=minecraft` is the default and any other value falls back to it.
 
 ```
-https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=flat
+https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=minecraft
 ```
 
-<p align="center">
-  <img width="660" src="https://user-images.githubusercontent.com/6661165/92325601-039b9300-f087-11ea-983a-fce8133549ee.png">
-</p>
-
-### onedark
-
-```
-https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=onedark
-```
-
-<p align="center">
-  <img width="660" src="https://user-images.githubusercontent.com/6661165/92327052-d99b9e00-f091-11ea-9a24-c7ec86982370.png">
-</p>
-
-### gruvbox
-
-```
-https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=gruvbox
-```
-
-<p align="center">
-  <img width="660" src="https://user-images.githubusercontent.com/6661165/92315152-e9c56600-f01c-11ea-9536-1bfbb158cfcb.png">
-</p>
-
-### dracula
-
-```
-https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=dracula
-```
-
-<p align="center">
-  <img width="660" src="https://user-images.githubusercontent.com/6661165/92490273-c91f2b00-f22b-11ea-9481-b5daae4d7bc3.png">
-</p>
-
-### monokai
-
-```
-https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=monokai
-```
-
-<p align="center">
-  <img width="660" src="https://user-images.githubusercontent.com/6661165/93725426-2c289e80-fbea-11ea-96a4-f6490ccf2126.png">
-</p>
-
-### chalk
-
-```
-https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=chalk
-```
-
-<p align="center">
-  <img width="660" src="https://user-images.githubusercontent.com/6661165/94294003-1de7d300-ff9a-11ea-91d1-60417a4d919b.png">
-</p>
-
-### nord
-
-```
-https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=nord
-```
-
-<p align="center">
-  <img width="660" src="https://user-images.githubusercontent.com/6661165/94346857-7ab2be80-006a-11eb-9082-36d377ae2531.png">
-</p>
-
-### alduin
-
-```
-https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=alduin
-```
-
-<p align="center">
-  <img width="660" src="https://user-images.githubusercontent.com/6661165/99085932-2a88bf00-260c-11eb-9b26-d2f125773831.png">
-</p>
-
-### darkhub
-
-```
-https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=darkhub
-```
-
-<p align="center">
-  <img width="660" src="https://user-images.githubusercontent.com/6661165/102801126-249ab080-43f8-11eb-91c8-f56f94c35777.png">
-</p>
-
-### juicyfresh
-
-```
-https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=juicyfresh
-```
-
-<p align="center">
-  <img width="660" src="https://user-images.githubusercontent.com/6661165/104810094-edbc8c80-5835-11eb-8c20-a76192a00728.png">
-</p>
-
-### buddhism
-
-```
-https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=buddhism
-```
-
-<p align="center">
-  <img width="660" src="https://user-images.githubusercontent.com/6661165/113709167-2412f500-971d-11eb-9ee5-0ab292cf8b4c.png">
-</p>
-
-### oldie
-
-```
-https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=oldie
-```
-
-<p align="center">
-  <img width="660" src="https://user-images.githubusercontent.com/6661165/113709581-a0a5d380-971d-11eb-8583-770dc4091ebf.png">
-</p>
-
-### radical
-
-```
-https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=radical
-```
-
-<p align="center">
-  <img width="660" src="https://user-images.githubusercontent.com/6661165/116633521-adbc8800-a994-11eb-97c4-e45a32721491.png">
-</p>
-
-### onestar
-
-```
-https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=onestar
-```
-
-<p align="center">
-  <img width="660" src="https://user-images.githubusercontent.com/6661165/122048400-2af46d00-ce1c-11eb-94e0-c2c6ddaf6819.png">
-</p>
-
-### discord
-
-```
-https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=discord
-```
-
-<p align="center">
-  <img width="660" src="https://user-images.githubusercontent.com/6661165/122048628-7dce2480-ce1c-11eb-9792-1e600b384c4d.png">
-</p>
-
-### algolia
-
-```
-https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=algolia
-```
-
-<p align="center">
-  <img width="660" src="https://user-images.githubusercontent.com/6661165/131685203-92a31101-2d93-4d18-b24a-d81a8bb012c5.png">
-</p>
-
-### gitdimmed
-
-```
-https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=gitdimmed
-```
-
-<p align="center">
-  <img width="660" src="https://user-images.githubusercontent.com/6661165/131685406-799a864f-2691-4840-bb71-1db9c087a507.png">
-</p>
-
-### tokyonight
-
-```
-https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=tokyonight
-```
-
-<p align="center">
-  <img width="660" src="https://user-images.githubusercontent.com/6661165/135482087-27764d6f-53b4-4c2a-8473-32431d12660c.png">
-</p>
-
-### matrix
-
-```
-https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=matrix
-```
-
-<p align="center">
-  <img width="660" src="https://user-images.githubusercontent.com/31789752/141647414-15cfe279-af12-4746-a886-f494c25c096d.png">
-</p>
-
-### apprentice
-
-```
-https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=apprentice
-```
-
-<p align="center">
-  <img width="660" src="https://user-images.githubusercontent.com/31789752/144701036-285cdd4b-d687-4ddc-95c2-7ccae9e25a1f.png">
-</p>
-
-### dark_dimmed
-
-```
-https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=dark_dimmed
-```
-
-<p align="center">
-  <img width="660" src="https://user-images.githubusercontent.com/31789752/147340893-655b9fa5-138f-4f29-91ec-2a17c93822d1.png">
-</p>
-
-### dark_lover
-
-```
-https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=dark_lover
-```
-
-<p align="center">
-  <img width="660" src="https://user-images.githubusercontent.com/31789752/152659041-de5b23cb-1be8-4e6b-b07b-726127ab8c3a.png">
-</p>
-
-### kimbie_dark
-
-```
-https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=kimbie_dark
-```
-
-<p align="center">
-  <img width="660" src="https://user-images.githubusercontent.com/8161064/288417332-408705a4-ae9c-47fe-af1a-9fb08555f526.png">
-</p>
-
-### aura
-
-```
-https://github-profile-trophy.vercel.app/?username=ryo-ma&theme=aura
-```
-
-<p align="center">
-  <img width="660" src="https://github.com/user-attachments/assets/18a2266c-9a88-4882-940d-162c0c4d36e0">
-</p>
+The web page follows the system light/dark setting. The header toggle pins a
+mode, and `?mode=light` or `?mode=dark` keeps that choice in a shared link.
 
 ## Margin Width
 
@@ -591,22 +319,46 @@ https://github-profile-trophy.vercel.app/?username=ryo-ma&no-frame=true
   <img width="936" src="https://github.com/user-attachments/assets/54de15a3-d907-4a50-8117-170aae74d1cd">
 </p>
 
-## Generate an svg file localy
+## Run locally
 
-Using the render_svg.ts script you can generate your trophys as an svg file
-given your username, (Enviroment Vars: See [env-example](env-example)).
+The service runs on Node.js 22+ (and works on Bun and Deno too — nothing is tied
+to a single runtime). Install dependencies, then start the server:
+
+```bash
+npm install
+npm start          # http://localhost:8080
+```
+
+Set `PORT` to change the port. Environment variables can also be provided
+through a `.env` file (see [env-example](env-example)); it is loaded
+automatically.
+
+Run the test suite:
+
+```bash
+npm test           # Node's built-in test runner
+npm run test:bun   # Bun
+npm run test:deno  # Deno
+```
+
+## Generate an SVG file locally
+
+Use `render_svg.ts` to write the trophies to an SVG file for a username.
+Environment variables are listed in [env-example](env-example).
 
 Usage:
 
 ```bash
-deno run --allow-net --allow-env --allow-read --allow-write ./render_svg.ts USERNAME OUTPUT_DIR THEME
+node ./render_svg.ts USERNAME OUTPUT_PATH THEME
 ```
 
-## Generate an svg inside Github CI (Workflow)
+The same script runs under Bun (`bun ./render_svg.ts ...`) or Deno
+(`deno run -A ./render_svg.ts ...`).
 
-Using the provided github action you can easly generate the trophy inside an
-github workflow. This eliminates the needs of an online service running but you
-have to manualy update rerun the action to update the file.
+## Generate an SVG inside GitHub CI (workflow)
+
+The bundled GitHub Action writes the SVG inside a workflow, so no online service
+is required. Re-run the workflow to refresh the file.
 
 Usage:
 

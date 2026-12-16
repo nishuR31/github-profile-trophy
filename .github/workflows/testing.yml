@@ -10,37 +10,42 @@ on:
   workflow_dispatch:
 
 jobs:
-  install-dependencies:
+  test:
     runs-on: ubuntu-latest
 
     strategy:
       matrix:
-        deno-version: ["1.44.4"]
+        node-version: ["22"]
 
     steps:
       # Step 1: Checkout repository
-      - name: Git Checkout Deno Module
+      - name: Git Checkout
         uses: actions/checkout@v4
 
-      # Step 2: Setup Deno
-      - name: Setup Deno
-        uses: denoland/setup-deno@v1
+      # Step 2: Setup Node
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
-          deno-version: ${{ matrix.deno-version }}
+          node-version: ${{ matrix.node-version }}
 
-      # Step 3: Cache / Install dependencies
-      # Change src/mod.ts to main.ts if your project uses main.ts
+      # Step 3: Install dependencies
       - name: Install dependencies
-        run: deno cache --reload deps.ts
+        run: npm ci
 
-      # Step 4: Format check
-      - name: Deno format check
-        run: deno fmt --check
+      # Step 4: Setup Deno (used for formatting and linting only)
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
 
-      # Step 5: Lint check (won't fail workflow)
-      - name: Deno lint check
+      # Step 5: Format check
+      - name: Format check
+        run: deno fmt --check src api deps.ts test_deps.ts main.ts render_svg.ts package.json deno.json
+
+      # Step 6: Lint check (won't fail workflow)
+      - name: Lint check
         run: deno lint || true
 
-      # Step 6: Run tests
-      - name: Test Deno Module
-        run: deno task test
+      # Step 7: Run tests
+      - name: Test (Node)
+        run: npm test

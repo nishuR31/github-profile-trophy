@@ -31,11 +31,18 @@ export class CustomURLSearchParams extends URLSearchParams {
 }
 
 export function parseParams(req: Request): CustomURLSearchParams {
-  const splittedURL = req.url.split("?");
-  if (splittedURL.length < 2) {
+  const url = req.url;
+  const queryStart = url.indexOf("?");
+  if (queryStart === -1) {
     return new CustomURLSearchParams();
   }
-  return new CustomURLSearchParams(splittedURL[1]);
+  // Split on the first "?" only: a value may itself contain "?" and a fragment
+  // ("#...") is not part of the query string.
+  const hashStart = url.indexOf("#", queryStart);
+  const query = hashStart === -1
+    ? url.slice(queryStart + 1)
+    : url.slice(queryStart + 1, hashStart);
+  return new CustomURLSearchParams(query);
 }
 
 export function abridgeScore(score: number): string {
@@ -57,27 +64,39 @@ export const CONSTANTS = {
   DEFAULT_PANEL_SIZE: 110,
   DEFAULT_MAX_COLUMN: 8,
   DEFAULT_MAX_ROW: 3,
+  // Upper bounds for query-string controlled sizing. A single request must not
+  // be able to allocate an unbounded SVG (column=100000 used to ask for an
+  // 11,000,000px image).
+  MAX_COLUMN: 64,
+  MAX_ROW: 64,
   DEFAULT_MARGIN_W: 0,
   DEFAULT_MARGIN_H: 0,
   DEFAULT_NO_BACKGROUND: false,
   DEFAULT_NO_FRAME: false,
   DEFAULT_GITHUB_API: "https://api.github.com/graphql",
   DEFAULT_GITHUB_RETRY_DELAY: 500,
+  // The theme used when the request does not name one (and the card preview).
+  DEFAULT_THEME: "minecraft",
   REVALIDATE_TIME: HOUR_IN_MILLISECONDS * 6,
   REDIS_TTL: HOUR_IN_MILLISECONDS * 4,
 };
 
-export enum RANK {
-  SECRET = "SECRET",
-  SSS = "SSS",
-  SS = "SS",
-  S = "S",
-  AAA = "AAA",
-  AA = "AA",
-  A = "A",
-  B = "B",
-  C = "C",
-  UNKNOWN = "?",
-}
+// A `const` object plus a derived union type replaces the old `enum`. Enums are
+// not erasable TypeScript syntax, so Node's built-in type stripping (as well as
+// `deno check` against the runtime APIs) rejects them.
+export const RANK = {
+  SECRET: "SECRET",
+  SSS: "SSS",
+  SS: "SS",
+  S: "S",
+  AAA: "AAA",
+  AA: "AA",
+  A: "A",
+  B: "B",
+  C: "C",
+  UNKNOWN: "?",
+} as const;
 
-export const RANK_ORDER = Object.values(RANK);
+export type RANK = typeof RANK[keyof typeof RANK];
+
+export const RANK_ORDER: RANK[] = Object.values(RANK);

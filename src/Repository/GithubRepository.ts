@@ -1,5 +1,5 @@
 import { ServiceError } from "../Types/index.ts";
-import {
+import type {
   GitHubUserActivity,
   GitHubUserAll,
   GitHubUserIssue,
@@ -28,5 +28,9 @@ export abstract class GithubRepository {
 }
 
 export class GithubRepositoryService {
-  constructor(public repository: GithubRepository) {}
+  public repository: GithubRepository;
+
+  constructor(repository: GithubRepository) {
+    this.repository = repository;
+  }
 }
