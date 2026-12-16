@@ -8,9 +8,14 @@
     "test": "ENV_TYPE=test deno test --allow-env --allow-read --allow-write --allow-net"
   },
   "lint": {
-    "exclude": ["node_modules"]
+    "exclude": [
+      "node_modules"
+    ]
   },
   "fmt": {
-    "exclude": ["node_modules"]
+    "exclude": [
+      "node_modules",
+      "assets"
+    ]
   }
 }
